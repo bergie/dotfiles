@@ -7,10 +7,12 @@
   "packages": [
     "npm:pi-glm-usage",
     "npm:pi-rngit-work-document-skill",
-    "npm:@czottmann/pi-cortecs"
+    "npm:@czottmann/pi-cortecs",
+    "npm:@meri-imperiumi/pi-uxn"
   ],
   "enableInstallTelemetry": false,
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:@czottmann/pi-cortecs\",\"scope\":\"user\"}": "2.1.0"
+    "{\"source\":\"npm:@czottmann/pi-cortecs\",\"scope\":\"user\"}": "2.1.0",
+    "{\"source\":\"npm:@meri-imperiumi/pi-uxn\",\"scope\":\"user\"}": "0.2.1"
   }
 }
