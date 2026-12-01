@@ -29,6 +29,9 @@ vim.keymap.set("i", "<up>", "<nop>", opts)
 vim.keymap.set("i", "<down>", "<nop>", opts)
 vim.keymap.set("i", "<left>", "<nop>", opts)
 vim.keymap.set("i", "<right>", "<nop>", opts)
+-- Navigation through soft-wrapped lines
+vim.keymap.set("n", "k", "gk", opts)
+vim.keymap.set("n", "j", "gj", opts)
 
 vim.cmd([[colorscheme tokyonight]])
 
