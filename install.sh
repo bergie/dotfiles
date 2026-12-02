@@ -5,3 +5,4 @@ stow git
 stow nvim
 stow pi
 stow termux
+stow uxn

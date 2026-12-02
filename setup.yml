@@ -420,6 +420,9 @@
         - { src: nvim/.config/nvim, dest: .config/nvim }
         # pi
         - { src: pi/.pi, dest: .pi }
+        # uxn
+        - { src: uxn/.config/uxn, dest: .config/uxn }
+        - { src: uxn/.theme, dest: .theme }
 
     - name: Install Pi packages (after dotfiles are in place)
       ansible.builtin.command:
