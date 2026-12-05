@@ -13,6 +13,6 @@
   "enableInstallTelemetry": false,
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@czottmann/pi-cortecs\",\"scope\":\"user\"}": "2.1.0",
-    "{\"source\":\"npm:@meri-imperiumi/pi-uxn\",\"scope\":\"user\"}": "0.3.0"
+    "{\"source\":\"npm:@meri-imperiumi/pi-uxn\",\"scope\":\"user\"}": "0.3.1"
   }
 }
