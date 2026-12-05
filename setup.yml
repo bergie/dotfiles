@@ -164,6 +164,21 @@
       when: "'termux' in ansible_facts['system_image'] | default('') or ansible_env.TERMUX_VERSION is defined"
 
     # ============================================================
+    # Uxn toolchain (dev checkouts)
+    # ============================================================
+
+    - name: Check for uxncli dev checkout
+      ansible.builtin.stat:
+        path: "{{ home_dir }}/Projects/uxncli/src/uxncli.c"
+      register: uxncli_checkout
+
+    - name: Build and install uxncli from dev checkout
+      ansible.builtin.command:
+        cmd: make install
+        chdir: "{{ home_dir }}/Projects/uxncli"
+      when: uxncli_checkout.stat.exists
+
+    # ============================================================
     # Python packages
     # ============================================================
 
@@ -423,6 +438,7 @@
         # uxn
         - { src: uxn/.config/uxn, dest: .config/uxn }
         - { src: uxn/.theme, dest: .theme }
+        - { src: uxn/.local/bin/edit, dest: .local/bin/edit }
 
     - name: Install Pi packages (after dotfiles are in place)
       ansible.builtin.command:

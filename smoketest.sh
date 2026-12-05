@@ -35,6 +35,11 @@ bat --version
 tree --version
 
 echo ""
+echo "=== Uxn ==="
+command -v uxncli
+command -v edit
+
+echo ""
 echo "=== Encryption ==="
 gpg --version
 sops --version

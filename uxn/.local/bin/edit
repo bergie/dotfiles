@@ -1,0 +1,19 @@
+#!/bin/sh
+# edit — launch the Volvelle editor ROM in console mode:
+#   edit foo.txt  ->  uxncli edit.rom foo.txt
+# ROM resolution: $EDIT_ROM, the dev checkout (so `make rom` in
+# ~/Projects/edit takes effect immediately), then an installed copy
+# in ~/.local/share/uxn.
+rom=""
+if [ -n "${EDIT_ROM:-}" ] && [ -f "${EDIT_ROM}" ]; then
+	rom="${EDIT_ROM}"
+elif [ -f "$HOME/Projects/edit/rom/edit.rom" ]; then
+	rom="$HOME/Projects/edit/rom/edit.rom"
+elif [ -f "$HOME/.local/share/uxn/edit.rom" ]; then
+	rom="$HOME/.local/share/uxn/edit.rom"
+fi
+if [ -z "$rom" ]; then
+	echo "edit: edit.rom not found — run 'make rom' in ~/Projects/edit" >&2
+	exit 1
+fi
+exec uxncli "$rom" "$@"
