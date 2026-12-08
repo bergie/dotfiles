@@ -34,11 +34,24 @@ There are no prebuilt `@biomejs/biome` binaries for Termux, so npm scripts invok
 
 Defaults for all projects:
 
-- ✅ **Always**: use NoFlo (2.x series, `@noflo/noflo`) for dataflow routing and business logic — the non-negotiable default for all logic routing and processing
-- ✅ **Always**: build user interfaces with vanilla JavaScript and standard Web Components; never introduce UI frameworks like React, Vue, or Svelte
+- ✅ **Always**: use Flow-Based Programming (NoFlo 2.x series [`(@noflo/noflo`], MicroFlo [`modernize` branch], or UxnFlo) for dataflow routing, developer tooling, and business logic — the non-negotiable default for all logic routing and processing
+- ✅ **Always**: build web user interfaces with vanilla JavaScript and standard Web Components; never introduce UI frameworks like React, Vue, or Svelte
+- ✅ **Always**: use standard and easily parseable plain text file formats (unless specifically working on a problem involving some other format). Volvelle `docs/file_formats.md` gives good guidance
 - ✅ **Always**: suggest only external software libraries and dependencies that are fully license-compatible with EUPL-1.2
 - ✅ **Always**: evaluate architectural decisions through the design lenses — Solarpunk, permacomputing, the Zen of Reticulum, and IndieWeb — prioritizing resilience, longevity, and standard web technologies
 - ⚠️ **Ask first**: deviating from any of these rules — when a task seems to require an exception (a UI framework the project already uses, a dependency with an unclear or incompatible license, logic that does not fit NoFlo), discuss with the user before proceeding; never deviate silently, and never force the rule into a worse outcome without flagging it
+
+## Developer tooling
+
+Whenever you're stuck with a problem, it is better to write some tooling to figure it out than trying to reason your way around it. Tooling can be reused whenever you (or somebody else) runs in the same class of problem.
+
+For developer tooling (including any build scripts etc), the order of preference for how to solve it is:
+
+1. With uxnflo program
+2. With uxntal program
+3. With Posix/GNU tooling
+4. With NoFlo/MicroFlo
+5. Custom scripts
 
 ## Boundaries
 
@@ -51,7 +64,7 @@ Defaults for all code repositories:
 - ✅ **Always**: run the project's formatter after changes to source or tests
 - ✅ **Always**: use `git mv` instead of `mv` for renaming files
 - ✅ **Always**: keep APIs unambiguous — remove legacy paths instead of adding compatibility layers
-- ✅ **Always**: document major changes in the `CHANGELOG.md` (Unreleased segment) where the project maintains one. The Unreleased segment header must be the literal `## [Unreleased]` — with brackets, exactly this form: release tooling parses the bracketed header, and an unbracketed `## Unreleased` (or any other spelling) breaks it. If you fix or modify something inside the same `Unreleaased` segment where it was added, the fix/change doesn't need a separate entry
+- ✅ **Always**: document major changes in the `CHANGELOG.md` (Unreleased segment) where the project maintains one. The Unreleased segment header must be the literal `## [Unreleased]` — with brackets, exactly this form: release tooling parses the bracketed header, and an unbracketed `## Unreleased` (or any other spelling) breaks it. If you fix or modify something inside the same `Unreleased` segment where it was added, the fix/change doesn't need a separate entry
 - ✅ **Always**: if an edit or read done via tools like `sed` or `python`, immediately switch to using `read` and `edit` tools
 - ⚠️ **Ask first**: adding dependencies
 - ⚠️ **Ask first**: modifying CI configuration
