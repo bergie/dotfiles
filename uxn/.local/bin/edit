@@ -4,6 +4,10 @@
 # ROM resolution: $EDIT_ROM, the dev checkout (so `make rom` in
 # ~/Projects/edit takes effect immediately), then an installed copy
 # in ~/.local/share/uxn.
+command -v uxncli >/dev/null 2>&1 || {
+	echo "edit: uxncli not found on PATH — provision it from ~/Projects/uxncli (make install)" >&2
+	exit 1
+}
 rom=""
 if [ -n "${EDIT_ROM:-}" ] && [ -f "${EDIT_ROM}" ]; then
 	rom="${EDIT_ROM}"

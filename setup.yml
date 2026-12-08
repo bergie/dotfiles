@@ -56,6 +56,8 @@
       - bat
       - tree
     termux_packages:
+      - clang
+      - make
       - git
       - curl
       - wget
@@ -165,6 +167,10 @@
 
     # ============================================================
     # Uxn toolchain (dev checkouts)
+    #
+    # uxncli is built from the dev checkout (the fork on the mesh,
+    # cloned ahead of time via rngit); the playbook only builds and
+    # installs it when the checkout is present.
     # ============================================================
 
     - name: Check for uxncli dev checkout
@@ -177,6 +183,37 @@
         cmd: make install
         chdir: "{{ home_dir }}/Projects/uxncli"
       when: uxncli_checkout.stat.exists
+
+    # edit.rom is tiny (a few tens of KB): machines without the dev
+    # checkout fetch the published ROM from the GitHub release, which
+    # the edit wrapper falls back to from ~/.local/share/uxn.
+    - name: Check for edit dev checkout
+      ansible.builtin.stat:
+        path: "{{ home_dir }}/Projects/edit/rom/edit.rom"
+      register: edit_rom_checkout
+
+    - name: Ensure uxn share directory exists
+      ansible.builtin.file:
+        path: "{{ home_dir }}/.local/share/uxn"
+        state: directory
+        mode: "0755"
+
+    - name: Install edit.rom from the latest release (no dev checkout)
+      ansible.builtin.get_url:
+        url: https://github.com/bergie/edit/releases/latest/download/edit.rom
+        dest: "{{ home_dir }}/.local/share/uxn/edit.rom"
+        mode: "0644"
+      register: edit_rom_release
+      failed_when: false
+      changed_when: edit_rom_release is succeeded
+      when: not edit_rom_checkout.stat.exists
+
+    - name: edit.rom fallback unavailable
+      ansible.builtin.debug:
+        msg: "edit.rom release not available yet and no dev checkout — clone ~/Projects/edit (rngit) and run 'make rom'"
+      when:
+        - not edit_rom_checkout.stat.exists
+        - not edit_rom_release is succeeded
 
     # ============================================================
     # Python packages
