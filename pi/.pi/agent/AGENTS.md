@@ -10,6 +10,7 @@ To use a context document, explicitly request it by path:
 - `read ~/.pi/agent/context/filename.md`
 - `Refer to ~/.pi/agent/context/component-basics.md for NoFlo patterns`
 - `Refer to ~/.pi/agent/context/package-installation.md when writing or editing package install instructions`
+- `Refer to ~/.pi/agent/context/documentation.md for the documentation style guide (ASD-STE100 rules, typography, and Markdown structure) when writing or editing technical documentation`
 
 Skills for on-demand capabilities are in `~/.pi/agent/skills/`. Skills are auto-discovered by pi and can be invoked via `/skill:name` or loaded automatically based on their descriptions.
 

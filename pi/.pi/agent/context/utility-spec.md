@@ -16,14 +16,14 @@ The decisions log at the end (§12–§13) records which rules were decided, whi
 
 ## 2 When the spec is silent
 
-Choose the most conservative option that is consistent with the stack, the tier and the aesthetic. Prefer fewer dependencies, fewer features, native platform APIs. State the assumption in one line in the README under "Assumptions". Do not ask the person about technical choices the spec could have answered; ask only about the problem.
+Choose the option with the fewest dependencies and features that is consistent with the stack, the tier and the aesthetic. Prefer native platform APIs. State the assumption in one line in the README under "Assumptions". Do not ask the person about technical choices the spec could have answered; ask only about the problem.
 
 ## 3 Interaction workflow
 
 Follow this order. Keep the person's attention on the problem.
 
 1. **Restate the problem** in two or three sentences, in the person's terms.
-2. **Inventory I/O**: what must the utility read, write, and talk to? Files, local devices, public APIs, Reticulum peers, Signal K data. List them.
+2. **Inventory I/O**: what must the utility read, write, and communicate with? Files, local devices, public APIs, Reticulum peers, Signal K data. List them.
 3. **Pick the tier** from the I/O inventory (§8). State it in one line: "Tier 2, because it needs the ledger files on disk." Do not ask for confirmation unless two tiers genuinely fit.
 4. **Ask at most three questions**, all about the problem (inputs, outputs, edge cases). If the answer can be assumed safely, assume and state it.
 5. **Design before code.** Write down, in the README or a design note:
@@ -33,7 +33,7 @@ Follow this order. Keep the person's attention on the problem.
    - adapters needed and which tier supplies them.
 6. **Build in this order**: schemas, components (pure logic first), graphs, adapters, UI components, wiring, tests.
 7. **Run the acceptance checklist** (§15) and report any item you could not satisfy.
-8. **Report briefly**: what was built, the tier and why, assumptions relied on, deviations, and anything the person must do by hand (vendoring, claim code, etc.).
+8. **Report briefly**: what was built, the tier and why, assumptions relied on, deviations, and anything the person must do by hand (for example vendoring and claim codes).
 
 ## 4 Glossary
 
@@ -43,10 +43,10 @@ Follow this order. Keep the person's attention on the problem.
 - **Host graph**: NoFlo graph that owns I/O and anything touching files, network, Reticulum, or storage. In tier 1 it runs in the browser, in-process. In tier 2 it runs in the CLI process. In tier 3 it is replaced by Signal K itself (plus an optional plugin backend).
 - **Adapter**: component(s) that wrap an external effect behind a fixed port contract. The only tier-specific layer.
 - **Exported port**: an inport or outport of the host graph that the client graph may use.
-- **Runner library**: shared NoFlo components (HTTP serving, Reticulum host, claim gate, grant store, platform openers) installed via npm and vendored. Name, exact component list and versioning are still open (§13 O1).
+- **Runner library**: shared NoFlo components (HTTP serving, Reticulum host, claim gate, grant store, platform openers) installed with npm and vendored. Name, exact component list and versioning are still open (§13 O1).
 - **Port contract**: the name, direction, JSON Schema, and semantics of a port.
 
-## 5 Hard constraints at a glance
+## 5 Hard constraints (summary)
 
 These are repeated from the sections below so they are never missed.
 
@@ -90,7 +90,7 @@ MUST NOT use: bundlers (Webpack, Vite, Rollup, esbuild), transpilers (Babel, the
 
 Allowed, because nothing they produce ships:
 
-- `tsc --noEmit` as a type check (dev dependency only, run via `npm run check`).
+- `tsc --noEmit` as a type check (dev dependency only, run with `npm run check`).
 - `node --test` for tests.
 - `scripts/vendor.mjs`, the vendoring script (§6.6). This is the only build step.
 
@@ -100,7 +100,7 @@ Allowed, because nothing they produce ships:
 - `jsconfig.json` (or `tsconfig.json`) sets `checkJs: true`, `strict: true`, `noEmit: true`, `module`/`moduleResolution` for native ESM, `allowJs: true`.
 - Shared types are `@typedef`s in `src/types.js`. Import types with `/** @typedef {import('./types.js').Reading} Reading */`.
 - Every exported function has `@param` and `@returns`. Every component port payload has a matching `@typedef`.
-- `any` is allowed only at the boundary with a vendored library lacking types; wrap it immediately in a typed function. Prefer `unknown` plus validation.
+- `any` is allowed only at the boundary with a vendored library that has no types. Wrap the library calls immediately in a typed function. Prefer `unknown` plus validation.
 - JSON Schemas in `schemas/` are the source of truth for port payloads (D12). A port declares its schema as the id `<utility-id>/<schema-name>` (NoFlo 2.x `ns/name` form) and the schema body lives in `schemas/<schema-name>.json`; no cross-file `$ref` in v1, so a schema's closure is the single file. Keep each schema and its typedef side by side in review. A test MUST validate sample payloads against each schema.
 - Validation of inbound data: use the schema/guard facilities of the NoFlo runtime where available; otherwise a small hand-written validator for the subset actually used (type, enum, min/max, required). Do not add a general-purpose validator dependency without a justification line in `vendor/vendor.json`.
 
@@ -112,7 +112,7 @@ One repository per utility.
 my-utility/
 ├── README.md              # problem, tier and why, how to run, Assumptions, Deviations
 ├── AGENTS.md              # tells LLM agents to follow the pinned spec version
-├── SPEC_VERSION           # e.g. "0.1"
+├── SPEC_VERSION           # for example "0.1"
 ├── LICENSE                # EUPL-1.2 (A8)
 ├── package.json           # "type": "module"; scripts; tier 2 "bin"; tier 3 signalk keys
 ├── jsconfig.json
@@ -121,7 +121,7 @@ my-utility/
 ├── sw.js                  # tier 1 only
 ├── icons/                 # single source icon plus required sizes
 ├── styles/
-│   ├── tokens.css         # colour, spacing, motion tokens
+│   ├── tokens.css         # color, spacing, motion tokens
 │   ├── base.css           # reset, typography
 │   └── components.css     # styles for tac-* elements
 ├── src/
@@ -161,22 +161,22 @@ Vendoring is the only build step, run only when adding or updating a dependency.
 
 First-party packages — `@reticulum/*` (reticulum-js), `dacar`, NoFlo, `rfed`, and the meri-imperiumi `signalk-*` plugins — are canonically distributed as cryptographically signed rngit releases over the Reticulum mesh, with centralized registries (npm) as mirrors; refer to `~/.pi/agent/context/package-installation.md` when documenting install steps or vendoring sources for them.
 
-- `scripts/vendor.mjs` uses only Node built-ins. It fetches a pinned package (for example via `npm pack` into a temp directory), copies the needed files into `vendor/<name>/`, and updates `vendor/vendor.json`.
+- `scripts/vendor.mjs` uses only Node built-ins. It fetches a pinned package (for example with `npm pack` into a temp directory), copies the needed files into `vendor/<name>/`, and updates `vendor/vendor.json`.
 - Every vendored package has a manifest entry: `name`, exact `version`, `license` (SPDX id), `source` URL, `sha256` of the vendored files, and a one-line `justification` explaining why a dependency is needed at all. First-party packages (`@reticulum/*`, `dacar`, NoFlo) additionally record the rngit `release` (`rns://<origin>/<group>/<repo>` and tag) and the release `signer` identity hash; the vendoring script fetches and verifies the signed release (`rngit release fetch ... <signer>`, re-checkable offline with `rngit release verify`) before copying files. Where a signature could not be machine-verified, the entry instead records in a `verified` line what was checked by hand and by whom.
 - Versions are pinned exactly. No ranges, no `latest`.
 - Vendored files are committed and **never edited in place**. Local fixes live as patch files in `vendor/patches/` and are applied by the vendoring script.
-- Licences MUST be EUPL-1.2-compatible. If unsure, do not add the dependency; say so.
+- Licenses MUST be EUPL-1.2-compatible. If you are not sure about a license, do not add the dependency. Say so in the report.
 - No CDN references, no runtime `import()` of remote URLs, no runtime package installs.
 - The NoFlo 2.x runtime and the runner library (D8) are vendored like any other package, under `vendor/`.
 - Before adding any dependency, check whether a native platform API or ten lines of code does the job. The default answer is no dependency.
 
 A published tier 2 package ships its `vendor/` directory in the tarball; it has no install-time dependencies.
 
-### 6.7 Licensing (A8)
+### 6.7 License (A8)
 
-- DEFAULT licence is EUPL-1.2. Every source file carries `// SPDX-License-Identifier: EUPL-1.2` (use the comment syntax of the file type).
-- `LICENSE` contains the licence text. `README.md` names it.
-- Vendored code keeps its own licence and is listed in `vendor/vendor.json`.
+- The default license is EUPL-1.2. Every source file carries `// SPDX-License-Identifier: EUPL-1.2` (use the comment syntax of the file type).
+- `LICENSE` contains the license text. `README.md` names it.
+- Vendored code keeps its own license and is listed in `vendor/vendor.json`.
 - Utilities that are never released may still follow this; deviations go in the README.
 
 ### 6.8 README and AGENTS requirements
@@ -201,7 +201,7 @@ A published tier 2 package ships its `vendor/` directory in the tarball; it has 
 - **Tier 2:** the host graph runs in the CLI process; `host-link` speaks FBP Protocol 2 over Reticulum (§10).
 - **Tier 3:** there is no remote host graph. Signal K is the host; the client graph uses Signal K adapters (§7.5). An optional plugin backend runs inside the plugin process.
 
-The split is the point: UI and client graph are the same across tiers 1 and 2, and adapters are the only tier-specific code.
+This split matters: the UI and client graph are the same across tiers 1 and 2, and adapters are the only tier-specific code.
 
 ### 7.2 UI layer: Web Components
 
@@ -215,14 +215,14 @@ MUST:
 - No business logic, no `fetch`, no storage, no Reticulum, no timers for data. A component renders a view-model and emits commands.
 - Lists reuse child elements by key (a small helper in `src/lib/`), rather than rebuilding.
 
-The UI talks to the client graph through two things in `src/lib/bridge.js`:
+The UI communicates with the client graph through two functions in `src/lib/bridge.js`:
 
 - `bridge.view(name)` returns a **ViewModel**: an `EventTarget` with a current `value` and a `change` event. Components receive a view-model by property and observe it.
 - `bridge.send(inport, payload)` sends a command packet into a client-graph inport.
 
 Both are typed per utility; the names are the client graph's exported ports.
 
-Several UI rules here (granular updates, hash routing, `minRate` throttling, backoff reconnects, time formats, day/night colour tokens, the tactical sci-fi aesthetic, 48 px touch targets, the terminal console pattern) are carried over from the Signal K UI specification; refer to `~/.pi/agent/context/signalk-visuals.md` for their full statement.
+Several UI rules here (granular updates, hash routing, `minRate` throttling, backoff reconnects, time formats, day/night color tokens, the tactical sci-fi aesthetic, 48 px touch targets, the terminal console pattern) are carried over from the Signal K UI specification; refer to `~/.pi/agent/context/signalk-visuals.md` for their full statement.
 
 ### 7.3 NoFlo layer
 
@@ -232,7 +232,7 @@ Components:
 
 - **Fixed registry** (D11): `src/components/index.js` imports every component explicitly. No dynamic discovery, installation or loading.
 - **One responsibility per component.** Port names are plain nouns or verbs.
-- **No mode flags** (D8). If a flag changes which things happen, split the component. Port configuration carries *values* (a path, an interval, a threshold), never behaviour switches.
+- **No mode flags** (D8). If a flag changes which things happen, split the component. Port configuration carries *values* (a path, an interval, a threshold), never behavior switches.
 - **Every port has a JSON Schema** in `schemas/` (D12). Port payloads MUST be wire-safe: MsgPack is the wire encoding (§14), so payloads are limited to what both JSON and MsgPack represent, plus byte strings (`Uint8Array`) — no functions, DOM nodes, `undefined`, `Date`, `Map`, `BigInt`, `NaN` or `Infinity`. This keeps tiers interchangeable.
 - Logic components are **pure** where possible: no DOM, no storage, no files, no network, no direct adapter imports. They get effects only through wired adapter ports.
 - Each component file begins with a header comment listing its ports and what they mean.
@@ -241,7 +241,7 @@ Errors (D11):
 
 - Any component that can fail has an `error` outport carrying the shared shape in `schemas/error.json`: `{ code, message, source, detail? }`. Every `error` outport MUST be wired to something (an error sink, a view-model, or the console).
 - Where partial results are meaningful, use the assembly style instead: a message object `{ data, errors: [] }` that accumulates errors as it flows. DEFAULT: `error` outport for adapters and I/O; assembly style for processing pipelines.
-- Never throw to the runtime for expected failures. Never swallow errors. Flowtrace `ERROR` events are debug telemetry, not the application's error path.
+- Never throw to the runtime for expected failures. Never hide errors. Flowtrace `ERROR` events are debug telemetry, not the application's error path.
 
 Graphs:
 
@@ -256,10 +256,10 @@ Graphs:
 |---|---|---|
 | Runs | browser | browser (tier 1), CLI process (tier 2) |
 | Owns | view-models, UI commands, connection status, UI preferences | files, storage, network, Reticulum, long-running work, authoritative data |
-| Talks to | UI via `bridge`; host via `host-link` | adapters; clients via exported ports |
+| Communicates with | UI through `bridge`; host through `host-link` | adapters; clients through exported ports |
 | Tier 3 | Signal K adapters in the browser | replaced by Signal K (+ optional plugin backend) |
 
-Rule of thumb: if it must survive closing the browser, or touches the outside world, it belongs in the host graph. If it exists only to show something, it belongs in the client graph.
+Use this rule: if data must survive closing the browser, or a component touches the outside world, the host graph owns that code. If code exists only to show something, the client graph owns it.
 
 ### 7.5 Adapters
 
@@ -279,7 +279,7 @@ Rules:
 - Adapters live in `src/adapters/<name>/`, one implementation per tier.
 - Choosing an implementation is a graph-assembly decision (which node is in the graph), never a runtime flag.
 - Every adapter has a test double in `test/doubles/`.
-- `files` MUST confine access to its configured root: normalise paths, reject `..`, and refuse symlinks that leave the root.
+- `files` MUST confine access to its configured root: normalize paths, reject `..`, and refuse symlinks that leave the root.
 - Adapters validate everything inbound against the port schema before it enters a graph.
 
 ### 7.6 `host-link`: the client/host boundary (tiers 1 and 2)
@@ -288,25 +288,25 @@ The host graph's **exported ports** are its component signature: in and out port
 
 The `host` node is a hand-written component in `src/components/host.js`, declared in the fixed registry, with its ports taken from the host graph's exported-port schemas (§6.4). A test compares the component's signature hash against the host graph's — the protocol computes `sig_hash` for component signatures — so signature drift fails the test instead of surfacing at runtime.
 
-- **State vs event ports (A12).** A *state* port is retained: the host replays the latest value to a client on subscribe and on reconnect. An *event* port is not replayed. The marker is an additive optional port field, `retain` (see P3 in §13).
+- **State and event ports (A12).** A *state* port is retained: the host replays the latest value to a client on subscribe and on reconnect. An *event* port is not replayed. The marker is an additive optional port field, `retain` (see P3 in §13).
 - **Requests.** A request packet carries an `id`; the answer arrives on a `response` outport echoing it. Clients filter by `id`. Over a mesh, answers may take minutes: the UI shows a pending state and never blocks.
 - **Connection status.** The `host` node has a `status` outport describing the connectivity layer reached (§10.8). The UI MUST show it.
 - **Delivery.** At-most-once, host authoritative. After a reconnect the client takes a fresh snapshot from retained ports; it does not try to replay what it missed. User actions that must survive a reload go through a persisted outbox with states `queued, sent, delivered, failed`.
 - **Multiple clients.** One shared host graph. Outports broadcast to all connected clients; each new client gets its own snapshot.
 - **Large payloads** travel by reference (Reticulum Resource), not inline (P5 in §13).
-- **Pending protocol work.** The behaviours above rely on additions to FBP Protocol 2 (P1 to P4 in §13). Keep all of this behind the `host-link` adapter so protocol changes do not ripple into utilities.
+- **Pending protocol work.** The behaviors above rely on additions to FBP Protocol 2 (P1 to P4 in §13). Keep all of this behind the `host-link` adapter so protocol changes do not ripple into utilities.
 
 ### 7.7 State and persistence
 
-- The host graph is authoritative. The client holds view-models and nothing else that matters.
-- UI preferences (mode, motion setting, last tab, unsent drafts) go in `localStorage` with keys prefixed `<utility-id>:`, every read and write inside `try/catch`, and the UI correct when storage is empty. **Secrets never go in `localStorage`.**
+- The host graph is authoritative. The client holds only view-models.
+- UI preferences (mode, motion setting, last tab, unsent drafts) go in `localStorage` with keys prefixed `<utility-id>:`. Put every read and write inside `try/catch`. The UI must work when storage is empty. **Secrets never go in `localStorage`.**
 - Persisted data carries `{ "format": "<utility-id>", "version": n }`. Migrations are components in the host graph.
 - Every utility MUST offer **export and import** of its data as JSON. Import validates against the schema and previews changes before applying; it never silently overwrites.
 - Tier 1 hosts SHOULD request persistent storage (`navigator.storage.persist()`) and tell the person when the browser declines.
 
 ### 7.8 Routing
 
-- Single-page, native `hashchange` routing: `#/`, `#/settings`, `#/log`, and so on. Routes are declared in one table in `src/lib/router.js`.
+- Single-page, native `hashchange` routing: `#/`, `#/settings`, `#/log`. Routes are declared in one table in `src/lib/router.js`.
 - Default route is `#/`. An unknown route falls back to the default and shows a brief notice.
 - On every navigation: update `document.title`, and move focus to the view's main heading (`tabindex="-1"`).
 - The hash holds the route and simple path parameters only. No secrets. A fragment that begins with `claim=` is consumed by pairing and stripped before routing (§10.5).
@@ -319,8 +319,8 @@ The `host` node is a hand-written component in `src/components/host.js`, declare
 - **Precision:** DEFAULT three significant digits unless the schema says otherwise. **Missing, null or stale values display `--`.** Telemetry numbers use `.` as the decimal separator with no grouping. Parse user-entered numbers in JavaScript, accepting both `.` and `,`.
 - **Time (MUST):** show either local time with no zone specifier (`14:30`) or UTC with a `Z` suffix (`04:30Z`). Never `LST`, `GMT+2` or similar. 24-hour clock. Dates are `YYYY-MM-DD`; combined forms are `2026-11-10 14:30` (local) and `2026-11-10T04:30Z` (UTC).
 - **Source of local time:** the device clock, unless the utility is configured with a fixed offset. In tier 3, use `environment.time.timezoneOffset` when present (encoded as `(-)hhmm`, for example `200` or `-930`; verify against the current Signal K schema before relying on it).
-- **Timestamps from remote peers are claims, not truth.** Show them as such and fall back to receive time when absent or implausible.
-- **Staleness:** a value older than its schema-declared maximum age is shown dimmed with an age cue in text, never by colour alone.
+- **Timestamps from remote peers are claims, not truth.** Show them as claims. Fall back to receive time when they are absent or implausible.
+- **Staleness:** show a value older than its schema-declared maximum age dimmed, with an age cue in text. Do not use color alone.
 
 ### 7.10 Security basics (all tiers)
 
@@ -355,7 +355,7 @@ The UI is always a static PWA. A **tier** answers one question: what does the ut
 
 Selection:
 
-1. List what the utility must read, write and talk to (§3, step 2).
+1. List what the utility must read, write, and communicate with (§3, step 2).
 2. **The most demanding need wins:** any Signal K need means tier 3; otherwise any local files or devices means tier 2; otherwise tier 1.
 3. State the tier and the reason in one line. Do not ask the person unless two tiers genuinely fit.
 
@@ -388,7 +388,7 @@ Because only adapters differ between tiers, a utility can move up a tier later w
 - `sw.js` holds a `CACHE_VERSION` and a hand-maintained `PRECACHE` list of every shipped file. A test asserts that every shipped file is listed, so the list cannot drift (no build step to generate it).
 - Cache-first for the precached app shell; never cache Reticulum traffic or API responses unless the utility's design says so.
 - Update flow: a new worker installs in the background; the UI shows an "update available" indicator and reloads only when the person accepts.
-- The UI shows an "installed and cached" indicator, because a first load on a boat with no internet only works if the PWA was installed beforehand.
+- The UI shows an "installed and cached" indicator, because a first load on a boat with no internet works only if the person installed the PWA beforehand.
 
 **Storage and identity**
 
@@ -398,7 +398,7 @@ Because only adapters differ between tiers, a utility can move up a tier later w
 **Network rules**
 
 - Public APIs: only CORS-enabled ones. Do not invent a proxy. Declare every origin in the README and in the CSP `connect-src`.
-- **No embedded secrets.** API keys are supplied by the person at runtime and stored via the `storage` adapter, never committed and never in graph JSON.
+- **No embedded secrets.** API keys are supplied by the person at runtime and stored with the `storage` adapter, never committed and never in graph JSON.
 - Reticulum: the browser is a **leaf node only**, connecting through WebSocket interfaces. An HTTPS page needs `wss://` for non-loopback gateways (mixed-content rules).
 - Do not connect to public hubs by default; interfaces are opt-in (§10.7).
 
@@ -408,10 +408,10 @@ Because only adapters differ between tiers, a utility can move up a tier later w
 
 - An npm package with a `bin` entry. Running it starts the host graph, serves the static UI files (the same files tier 1 would host), binds to loopback, and opens the browser.
 - **Tier 2 means the UI runs on the same machine as the host.** Localhost is a secure context, so the browser can use WebCrypto and speak FBP over Reticulum to the host.
-- Remote access works the way any client does: the same UI deployed statically, connecting to the host over Reticulum. Tier 2 UI files MUST therefore also work when served statically (the host destination is configured or pasted instead of assumed same-origin).
-- **Known limitation:** reaching a tier 2 host from a phone over a LAN needs a `wss` endpoint in front of it. That is out of scope for v1; a TLS-terminating proxy such as Caddy is a later extension.
+- Remote access works the way any client works: deploy the same UI as static files, and it connects to the host over Reticulum. Tier 2 UI files MUST therefore also work when served statically (the host destination is configured or pasted instead of assumed same-origin).
+- **Known limitation:** reaching a tier 2 host from a phone over a LAN needs a `wss` endpoint in front of the host. That is out of scope for v1; a TLS-terminating proxy such as Caddy is a later extension.
 
-**CLI behaviour (names: A14)**
+**CLI behavior (names: A14)**
 
 | Item | Rule |
 |---|---|
@@ -434,30 +434,30 @@ Because only adapters differ between tiers, a utility can move up a tier later w
 
 - Node built-ins only; no native addons (Termux uses Bionic, where native modules often fail to build). Target the current Node LTS.
 - Assume the OS may kill the host at any time. Write state atomically (write then rename); make startup idempotent; persist the Reticulum identity and the Dacar clock so a restart keeps the same address and monotonic timestamps.
-- **Idle must be cheap.** No polling and no timers when nothing is happening.
+- **Idle must use few resources.** Do not poll and do not run timers when nothing happens.
 - Handle `SIGINT` and `SIGTERM` by running the graph's shutdown sequence.
 - **Secrets storage** (identity key, Dacar store) MUST be in a filesystem that honours modes: directory `0700`, files `0600`. On Termux that means the app-private home, never shared storage. User data paths (for example the ledger directory) stay freely configurable.
-- Document user setup steps that the CLI cannot do: on Termux a wake lock, battery optimisation exemption, and Termux:Boot for autostart.
-- Clock sanity: a host without a reliable clock (for example a Raspberry Pi with no RTC) must not issue Dacar operations with a wildly wrong time; see §10.4.
+- Document user setup steps that the CLI cannot do: on Termux a wake lock, battery optimization exemption, and Termux:Boot for autostart.
+- Clock sanity: a host without a reliable clock (for example a Raspberry Pi with no RTC) must not issue Dacar operations when its clock error exceeds the Dacar horizon; see §10.4.
 
 ### 9.3 Tier 3: Signal K plugin
 
 **Principles**
 
-- **Talk to the host through its native protocol** (D9): Signal K deltas over its WebSocket stream and REST. No FBP remoting, no browser-side Reticulum identity, no Dacar between the browser and Signal K.
-- **Signal K is the integration bus.** Anything a utility produces that other parties may want is published as Signal K data, not through a private protocol:
-  - vessel data as paths with `meta` (units, display rules), via deltas;
+- **Communicate with the host through its native protocol** (D9): Signal K deltas over its WebSocket stream and REST. No FBP remoting, no browser-side Reticulum identity, no Dacar between the browser and Signal K.
+- **Signal K is the integration bus.** Publish anything that other parties may want as Signal K data, not through a private protocol:
+  - vessel data as paths with `meta` (units, display rules), through deltas;
   - routes, waypoints and other collections through the Resources API;
   - alerts through notifications;
   - anything else through documented REST routes under the plugin's own prefix.
-- **Authentication is Signal K's own** (login and token handling). Handle `401`s gracefully, and degrade sensibly when security is turned off. No custom auth.
+- **Authentication is Signal K's own** (login and token handling). Handle `401` responses cleanly. Keep the utility usable when security is off. Do not add custom authentication.
 
 **Shape**
 
 - An npm package published as a Signal K plugin and/or webapp (package keywords `signalk-node-server-plugin` and/or `signalk-webapp`, with a `signalk` block in `package.json` including `appIcon` and `displayName`). The server serves the package's static directory under the package's own path, so keep every URL relative and verify the layout against the current Signal K documentation.
 - The same repo conventions apply (§6), with the UI root in the directory Signal K serves (typically `public/`) instead of the repo root.
 - The single `appIcon` is the source of truth for the favicon; do not duplicate it under another name for the webapp.
-- Theme colour, favicon and the rest of branding follow the design system; until it is written, `~/.pi/agent/context/signalk-visuals.md` is the closest reference (appIcon as favicon, `theme-color` `#080a0c`).
+- Theme color, favicon and the rest of branding follow the design system; until it is written, `~/.pi/agent/context/signalk-visuals.md` is the closest reference (appIcon as favicon, `theme-color` `#080a0c`).
 
 **Webapp only, by default**
 
@@ -489,7 +489,7 @@ Use Reticulum's own terms in code and UI: **identity, destination, aspect, annou
 
 - A Reticulum identity is an X25519 + Ed25519 keypair. Its destination/identity hash is 16 bytes. Display hashes as lowercase hex in monospace with a copy button, always in full.
 - **One identity per app install** (DEFAULT). Destinations already differ per app through aspects, but sharing one identity across apps lets an observer link them. Sharing is opt-in.
-- **Announce deliberately.** Never announce on page load. Hosts announce at start and on a long, jittered interval; clients announce only on explicit action. Intervals are configurable within conservative bounds. Airtime is a shared, scarce resource.
+- **Announce deliberately.** Never announce on page load. Hosts announce at start and on a long, jittered interval; clients announce only on explicit action. Keep intervals within safe limits and make them configurable. Airtime is a shared, scarce resource.
 
 ### 10.2 Browser identity (tier 1; client identity in tier 2)
 
@@ -500,7 +500,7 @@ Use Reticulum's own terms in code and UI: **identity, destination, aspect, annou
   - **Encrypted export** (A6): passphrase, PBKDF2-HMAC-SHA-256 with at least 600,000 iterations and a random 16-byte salt, AES-GCM with a random 96-bit nonce, all through WebCrypto. The file records format, version and KDF parameters.
   - **Raw export and import** in the reference 64-byte private key layout (X25519 ‖ Ed25519), so keys round-trip with the reference tools. Importers also accept the legacy 128-byte layout. Raw export is a file download behind a warning; never display the key as text by default.
   - Mark the backup done only after a verification step (a test decrypt or a re-entered passphrase).
-- **Loss or compromise:** there is no rotation. The only recovery is a new identity, re-pairing, and telling contacts out of band. The UI says this plainly.
+- **Loss or compromise:** the identity does not rotate. The only recovery is a new identity, re-pairing, and an out-of-band message to contacts. The UI states this plainly.
 
 ### 10.3 Host identity (tier 2)
 
@@ -515,8 +515,8 @@ The host is the **sole issuer** of grants by default. The browser never signs Da
 
 - **Model:** a grant is a tuple of object, relation, grantee and issuer, signed by the issuer. The host's identity is the only root trust anchor.
 - **Objects and relations.** Objects are `<utility-id>:<exported-port>`, with the wildcard `<utility-id>:*`. Relations are `read` (subscribe to an outport), `write` (send to an inport) and `admin` (reserved; authority to manage grants).
-- **Owner** = `admin` on `<utility-id>:*` (the wildcard is required because `admin` does not cascade to child namespaces by default). The owner client asks the host to grant or revoke; the host checks that the sender holds `admin`, then signs the operation itself. Only the host's key therefore needs to be recallable by verifiers.
-- **Privacy salt:** `init` generates a random 32-byte salt. Never use the zero default (it is fail-open). The salt stays on the host.
+- **Owner** = `admin` on `<utility-id>:*` (the wildcard is required because `admin` does not cascade to child namespaces by default). The owner client asks the host to grant or revoke; the host checks that the sender holds `admin`, then signs the operation itself. Verifiers therefore need to recall only the host's key.
+- **Privacy salt:** `init` generates a random 32-byte salt. Never use the zero default salt. The zero salt is fail-open. The salt stays on the host.
 - **One grant per device.** A grantee is a single identity. Label devices through the Dacar `aliases` mechanism, and list "who has access" from the host's plaintext ledger of locally issued grants.
 - **Revocation and loss.** Revoke a lost device and grant the new identity. With a single authoritative host, local evaluation is authoritative; the strict consistency challenge only matters once several nodes hold copies of the policy.
 - **Clock.** Persist the host's hybrid logical clock so timestamps never go backwards. Dacar rejects operations too far in the future or past the horizon, so a host with a bad clock must refuse to issue operations and warn (relevant for Pi-class hosts without an RTC).
@@ -540,10 +540,10 @@ Owner claim (first run):
 
 1. The PWA generates its identity on first load, shows the hash, and starts the backup flow.
 2. The host starts with no owner. The CLI prints and opens a **claim URL**: `http://localhost:PORT/#claim=<code>&host=<destination-hash>`. The code travels in the URL fragment, so it is never sent in an HTTP request or written to a server log.
-3. The PWA reads the fragment, strips it with `history.replaceState`, and **pins the host's destination hash**. A destination hash is derived from the host's public key, so pinning it authenticates the host to the client and rules out a rogue host. The router ignores fragments beginning `claim=`.
+3. The PWA reads the fragment, strips it with `history.replaceState`, and **pins the host's destination hash**. A destination hash is derived from the host's public key, so the pinned hash authenticates the host to the client and prevents a hostile host. The router ignores fragments beginning `claim=`.
 4. The PWA opens a link to the host and calls `identify()`. The code is then sent *inside the encrypted link*, bound to the identified identity.
 5. The host verifies the code, issues the owner grant, closes the claim window, and re-sends its capability advertisement with the new mask (P4 in §13).
-6. The CLI prints the identity hash that claimed ownership. The person compares it with the hash the PWA shows. This is the cheap check that nobody got there first.
+6. The CLI prints the identity hash that claimed ownership. The person compares it with the hash the PWA shows. This comparison detects an identity that claimed ownership first.
 
 Additional devices: `invite` on the CLI issues a one-time code with a role (default `member`), delivered the same way as a claim URL. Each device claims its own grant. UI-initiated invites and request/approve flows are deferred (O7); the intended design is an access request with a short fingerprint derived from both identity hashes, compared on both screens.
 
@@ -554,7 +554,7 @@ Code properties (MUST):
 - The host stores only a hash of the code and compares in constant time.
 - Never logged, never embedded in served HTML, never exposed through any HTTP route. The only delivery paths are the opened URL fragment and the terminal.
 
-Recovery: `--reset-owner` revokes owner grants and reopens the claim window. Shell access to the host is always sufficient to regain control; losing a browser profile must not lock the person out.
+Recovery: `--reset-owner` revokes owner grants and reopens the claim window. Shell access to the host is always sufficient to regain control; a lost browser profile must not prevent access.
 
 Tier 1: there is no host to claim. A tier 1 client is a client of someone else's host: it shows its identity hash (copy), the host's admin issues the grant, and the client pins the host's destination hash.
 
@@ -570,11 +570,11 @@ Tier 1: there is no host to claim. A tier 1 client is a client of someone else's
 - **No public hubs or third-party gateways by default.** Connecting to one is an explicit opt-in, with a note about privacy and airtime.
 - An HTTPS page needs `wss://` for non-loopback gateways (mixed-content rules).
 - **Server side** follows the standard Reticulum configuration conventions and prefers attaching to an existing shared instance rather than opening its own interfaces. Show the equivalent `rnsd` config snippet in the UI where the person must configure a gateway.
-- Each interface entry states what it implies: leaf or transport, trusted local link or radio, and rough bandwidth class.
+- Each interface entry states its properties: leaf or transport, trusted local link or radio, and rough bandwidth class.
 
 ### 10.8 Connectivity status
 
-"Socket open" tells the person almost nothing. Show the highest layer reached, always with a text cue as well as colour, mapped onto the theme classes:
+"Socket open" tells the person almost nothing. Show the highest layer reached, always with a text cue as well as color, mapped onto the theme classes:
 
 | Layer reached | Label | Theme |
 |---|---|---|
@@ -589,11 +589,11 @@ Tier 1: there is no host to claim. A tier 1 client is a client of someone else's
 - Interpret the limitation code in the capability advertisement: permission denied shows the pairing prompt; hardware constrained, link saturated and concurrency lock each get a plain-language message.
 - Log connection events in the terminal pseudo-console (design pass), with `[ OK ]`/`[ WARN ]`/`[ FAIL ]` status brackets.
 
-### 10.9 Behaviour on a slow, lossy mesh
+### 10.9 Behavior on a slow, lossy mesh
 
 - **Assume minutes, not milliseconds.** No blocking spinners, no request/response assumptions. Show message states `queued, sent, delivered, failed` and persist the outbox across reloads.
 - No polling. Updates are event-driven.
-- **Size awareness:** show payload size before sending, warn above a single packet, and use links or resources for bulk transfers, with byte-level progress (P5 in §13).
+- **Size awareness:** show payload size before sending, warn when a payload exceeds one packet, and use links or resources for bulk transfers, with byte-level progress (P5 in §13).
 - Timestamps from peers are claims; see §7.9.
 
 ### 10.10 Security rules
@@ -611,7 +611,7 @@ Utilities use a small subset of FBP Protocol 2 over Reticulum:
 - **Used:** the announce, the `0x02` capability advertisement, `0x47` packet send and the `0x49`/`0x4A` stream commands into exported inports, `0x48` status, `0x17` rejections, and read-only component signatures and schemas (`0x20` to `0x24`, `0x28`, `0x29`) to learn exported ports and their schemas.
 - **Not used and refused for client identities in production:** graph CRDT sync and edits, component write and install, run control, breakpoints and process control, telemetry subscription.
 
-The gaps below must be closed in the protocol for this profile to work as written (P1 to P6 in §13). Until they are: implement the `host-link` adapter against the target behaviour described in §7.6, keep every protocol detail behind the adapter, and report in the README under Assumptions that the utility relies on pending FBP Protocol 2 changes.
+The gaps below must be closed in the protocol for this profile to work as written (P1 to P6 in §13). Until they are: implement the `host-link` adapter against the target behavior described in §7.6, keep every protocol detail behind the adapter, and report in the README under Assumptions that the utility relies on pending FBP Protocol 2 changes.
 
 ## 12 Decided (D1–D15)
 
@@ -619,18 +619,18 @@ The gaps below must be closed in the protocol for this profile to work as writte
 |---|---|
 | D1 | Utilities are PWAs. Phone is the primary UI; desktop/tablet is secondary and uses extra space to show more data. Target evergreen browsers. |
 | D2 | One repository per utility. |
-| D3 | No build step. Dependencies are vendored into the repo; vendoring is the only accepted build step, run only when adding or updating a dependency. As light on dependencies as possible. |
+| D3 | No build step. Dependencies are vendored into the repo; vendoring is the only accepted build step, run only when adding or updating a dependency. Use as few dependencies as possible. |
 | D4 | UI is Web Components. Business logic is NoFlo 2.x. Code is ES Modules with JSDoc type annotations. |
-| D5 | Deployment tier follows from what the utility must talk to: (1) Reticulum or public APIs only: static hosting (GH Pages or similar); (2) local network or files: npm package with a CLI runner that starts a server and opens the UI; (3) Signal K access: SK plugin. |
-| D6 | Tier choice should be obvious from the problem. Worked examples: rngit document editor/manager = tier 1; monthly ledger-cli statement updater = tier 2; passage weather briefing = tier 3. |
+| D5 | Deployment tier follows from what the utility must communicate with: (1) Reticulum or public APIs only: static hosting (GH Pages or similar); (2) local network or files: npm package with a CLI runner that starts a server and opens the UI; (3) Signal K access: SK plugin. |
+| D6 | Tier choice should be obvious from the problem. Examples: rngit document editor/manager = tier 1; monthly ledger-cli statement updater = tier 2; passage weather briefing = tier 3. |
 | D7 | Every utility has a **client graph** (browser) and a **host graph** (adapters and I/O). |
-| D8 | Prefer graph-level adaptation over configuration options. Structure goes in the graph; values go in settings. The runner is a library of shared NoFlo components shipped via npm, assembled by an LLM into a graph for each project, and vendored into the repo. |
+| D8 | Prefer graph-level adaptation over configuration options. Structure goes in the graph; values go in settings. The runner is a library of shared NoFlo components shipped with npm, assembled by an LLM into a graph for each project, and vendored into the repo. |
 | D9 | Tiers 1 and 2: client and host talk FBP Protocol 2 over Reticulum (the host graph appears to the client graph as a remote subgraph). Tier 3: Signal K deltas and REST; no FBP remoting. |
 | D10 | Tier 2 hosts own identity and network operations server-side, bind to localhost (a secure context), and may run on the phone itself (Termux, iSH). A LAN-hosted variant with a TLS proxy such as Caddy is a possible later extension. |
 | D11 | Fixed component list (no dynamic component discovery) for utilities. Errors travel on an error outport or, where applicable, accumulate in the message object (noflo-assembly style). |
 | D12 | Port contracts are JSON Schemas (NoFlo 2.x ports can ship them). |
 | D13 | Dacar: the host is the sole issuer of grants by default. |
-| D14 | Carried over from the Signal K UI spec: vanilla components, granular DOM updates, hash routing, `minRate`-style throttling, backoff reconnects, time format rules, day/night colour tokens, tactical sci-fi aesthetic, 48 px touch targets, terminal console pattern. |
+| D14 | Carried over from the Signal K UI spec: vanilla components, granular DOM updates, hash routing, `minRate`-style throttling, backoff reconnects, time format rules, day/night color tokens, tactical sci-fi aesthetic, 48 px touch targets, terminal console pattern. |
 | D15 | Requested coverage: animation/motion rules; Reticulum best practices (identity generation, configuration, backup; interface configs and defaults; connectivity status). |
 
 ## 13 Assumptions, protocol gaps, open questions
@@ -639,18 +639,18 @@ Assumptions made for v0.1 (confirm or override):
 
 | # | Assumption |
 |---|---|
-| A1 | Mode names stay `day` and `night`. A manual toggle persists the choice. Default when nothing sets it: `day`. A host-provided mode (e.g. SK) overrides. |
+| A1 | Mode names stay `day` and `night`. A manual toggle persists the choice. Default when nothing sets it: `day`. A host-provided mode (for example SK) overrides. |
 | A2 | Neutral namespace prefix `tac-` for custom elements and CSS classes. |
 | A3 | Graphs are JSON files in `graphs/`, loaded at runtime. |
 | A4 | v1 pairing uses one-time codes issued from the host CLI: first-run owner claim, plus `invite` for additional devices. UI-initiated invites and request/approve are deferred. |
 | A5 | No QR codes in v1; pairing uses a copyable code or link. |
-| A6 | Identity backup uses PBKDF2 + AES-GCM via WebCrypto, so nothing needs vendoring. |
+| A6 | Identity backup uses PBKDF2 + AES-GCM with WebCrypto, so nothing needs vendoring. |
 | A7 | Termux is a tested target for tier 2; iSH is best effort. Node target is the current LTS. |
-| A8 | Default licence is EUPL-1.2 with SPDX headers. |
+| A8 | The default license is EUPL-1.2 with SPDX headers. |
 | A9 | The FBP Protocol 2 utility profile appears as a stub that lists gaps P1 to P6. |
 | A10 | Custom elements use light DOM by default. |
 | A11 | Browser baseline: use only features that are Baseline (newly or widely available); anything else must be a progressive enhancement. |
-| A12 | State-vs-event port marker is an additive optional port field (`retain`). |
+| A12 | The state and event port marker is an additive optional port field (`retain`). |
 | A13 | The announce `node_name` is the utility id. |
 | A14 | CLI flag names: `--port`, `--data-dir`, `--no-open`, `invite`, `--reset-owner`, `--print-claim`. |
 | A15 | "Local time" is the device clock unless a fixed offset is configured. Missing values display as `--`. |
@@ -664,7 +664,7 @@ FBP Protocol 2 utility profile gaps (findings to feed upstream):
 |---|---|
 | P1 | `0x47` packet send and the stream commands require `LIFECYCLE_CTRL`, which also allows pause, step, breakpoints and disabling nodes. The 8-bit capability mask is fully allocated. Needs separate port I/O capabilities (`advertised_mask` or a wider field). |
 | P2 | No first-class outbound packet channel for exported outports; flowtrace `DATA` events are the only visible route (buffered, runtime-chosen cadence, exposes all internal edges to `TELEMETRY_READ`). Needs per-outport subscription with prompt delivery and a retained last value. |
-| P3 | `Port` has no state-vs-event marker. Needs an additive optional field (A12). |
+| P3 | `Port` has no state and event marker. Needs an additive optional field (A12). |
 | P4 | No pre-capability channel for claim and access-request commands; unclaimed identities get mask 0. The runtime should also re-send `0x02` when grants change. |
 | P5 | No convention for large packet payloads as Reticulum Resource references. |
 | P6 | Utility naming rides on `node_name` (128-byte app_data cap) or runtime metadata; fix a convention (A13). |
@@ -707,7 +707,7 @@ Before reporting done, verify each item and say which, if any, you could not ver
 - [ ] `npm run check` (type check) passes with no `any` outside vendored-library boundaries.
 - [ ] `npm test` passes; every NoFlo component and graph has a test using adapter doubles.
 - [ ] No file in `src/` imports from outside `src/`, `vendor/` or Node built-ins.
-- [ ] `vendor/` has a manifest entry (name, version, SPDX licence, source, SHA-256) for every file group; all licences are EUPL-1.2-compatible.
+- [ ] `vendor/` has a manifest entry (name, version, SPDX license, source, SHA-256) for every file group; all licenses are EUPL-1.2-compatible.
 - [ ] No `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function` with data.
 - [ ] Every UI value that changes at runtime is updated through a cached element reference (`textContent` or a specific attribute).
 - [ ] Every view has loading, empty, error and offline states.
