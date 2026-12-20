@@ -1,17 +1,16 @@
-My Unix dotfiles
-================
+# Unix dotfiles
 
-Mostly used for Node.js and IoT development.
+These files contain the configuration for Unix development systems. The setup is mainly for Node.js and IoT development.
 
-## Running via Docker
+## Run with Docker
 
-There is a multi-arch Docker image available for this setup (linux/amd64, linux/arm64). Run it with:
+A multi-arch Docker image is available for this setup (linux/amd64, linux/arm64). To start it, run:
 
 ```shell
 $ docker run -v ~/Projects:/projects -v workstation:/home/bergie -v ~/.ssh:/keys --name workstation --rm -it bergie/shell
 ```
 
-### Updating the container
+### Update the container
 
 ```shell
 $ docker volume rm workstation && docker volume create workstation
@@ -20,31 +19,33 @@ $ docker pull bergie/shell
 
 ### Requirements
 
-* Terminal application (xterm, ghostty, whatever)
+* A terminal application (for example xterm or ghostty)
 * Docker
 
-## Installation on host
+## Install on the host
 
-These dotfiles can be deployed in two ways:
+You can deploy these dotfiles in two ways:
 
 ### Option 1: Ansible (recommended, cross-platform)
 
-A comprehensive Ansible playbook is available that installs developer tools **and** sets up dotfiles. It supports Linux, macOS, and Termux.
+An Ansible playbook is available. It installs the developer tools and deploys the dotfiles. It supports Linux, macOS, and Termux.
 
 ```bash
-# Install Ansible requirements
+# Install the Ansible requirements
 ansible-galaxy collection install -r requirements.yml
 
-# Run the full setup (packages + dotfiles)
+# Run the full setup (packages and dotfiles)
 ansible-playbook -i localhost, -c local setup.yml
 ```
 
-**Note for Termux users:** Set these environment variables before running (Android W^X restrictions):
+**Note for Termux users:** Set these environment variables before you run the commands (Android W^X restrictions):
+
 ```bash
 export ANSIBLE_LOCAL_TEMP="$PREFIX/tmp/.ansible/tmp"
 export ANSIBLE_REMOTE_TMP="$PREFIX/tmp/.ansible/tmp"
 ```
-These are also automatically set in fish config if you're running fish in Termux.
+
+The fish config in Termux also sets these variables automatically.
 
 ### Option 2: GNU Stow (traditional)
 
@@ -57,9 +58,9 @@ $ brew install stow         # MacOS
 $ pkg install stow          # Termux
 ```
 
-Note that the repo needs to be directly under the home directory for stow to do the right thing.
+The repository must be directly under the home directory. Then stow applies the correct paths.
 
-Then apply the configuration bundles you want:
+Apply the configuration bundles that you want:
 
 ```term
 $ stow fish                 # fish and tmux configuration
@@ -68,7 +69,7 @@ $ stow nvim                 # neovim configuration
 $ stow pi                   # pi coding agent configuration
 ```
 
-For neovim you'll also want to fetch the plugins:
+For neovim, also get the plugins:
 
 ```term
 $ git submodule update --init
