@@ -69,4 +69,4 @@ trim_trailing_whitespace = true
 - **Remove legacy automation:** Delete deprecated CI files (for example `.travis.yml` and CircleCI configurations).
 - **Remove Dependabot:** Delete `.github/dependabot.yml` if it exists.
 - **Modernize workflows:** Update all `.github/workflows/*.yml` scripts to test against modern Node.js versions (for example `20.x` and `22.x`). Remove references to unsupported versions (14, 16, 18).
-- **Publish with OIDC:** Create or update `.github/workflows/publish.yml` to use OpenID Connect (OIDC) for publishing without npm tokens (use `permissions: id-token: write` for npm provenance). Remove legacy secrets-based npm token authentication.
+- **Publish with OIDC:** Create or update `.github/workflows/publish.yml` to use OpenID Connect (OIDC) to publish without npm tokens (use `permissions: id-token: write` for npm provenance). Remove legacy secrets-based npm token authentication.

@@ -4,7 +4,7 @@ Use these rules when you write or edit README files, setup instructions, CI publ
 
 ## Principle
 
-First-party packages — `@reticulum/*` (reticulum-js), `dacar`, `noflo`, `rfed`, and the meri-imperiumi `signalk-*` plugins — are canonically distributed as cryptographically signed rngit releases over the Reticulum mesh. The centralized registries (npm, JSR, PyPI) are mirrors of those releases.
+First-party packages are `@reticulum/*` (reticulum-js), `dacar`, `noflo`, `rfed`, and the meri-imperiumi `signalk-*` plugins. Their canonical distribution is signed rngit releases over the Reticulum mesh. The centralized registries (npm, JSR, PyPI) are mirrors of those releases.
 
 Install instructions for first-party packages always show, in this order:
 
@@ -45,7 +45,7 @@ Bootstrap: this path needs only `rngit` itself. The wrapper tools (`rns-pip`, `n
 ## Rules for implementers
 
 - **Order is mandatory**: rngit first, registries second. If an install section lacks the mesh path, add it.
-- **Pin the signer**: every README documents the release signer identity hash next to the fetch command. Users verify instead of trust.
-- **New first-party package**: it must produce signed rngit releases at tag time. Its README must document the mesh install. Tooling status lives in the dotfiles work documents (#2 rns-pip, #3 npm mirror, #4 universal canonical releases) — run `work.js list` on the dotfiles board before you assume a capability exists.
-- **Do not invent syntax**: the only canonical commands are `rngit release fetch`, `verify`, `list`, `latest`, `view`. Run `rngit release --help` before you write a command form you have not used before. The target format is `"<tag>:<artifact-glob>"` (fnmatch; `all` fetches everything).
+- **Pin the signer**: every README documents the identity hash of the release signer next to the fetch command. Users verify instead of trust.
+- **New first-party package**: it must produce signed rngit releases at tag time. Its README must document the mesh install. Tooling status lives in the dotfiles work documents (#2 rns-pip, #3 npm mirror, #4 universal canonical releases). Run `work.js list` on the dotfiles board before you assume a capability exists.
+- **Do not invent syntax**: the only canonical commands are `rngit release fetch`, `verify`, `list`, `latest`, `view`. Run `rngit release --help` before you write a command form you have not used before. The target format is `"<tag>:<artifact-glob>"` (fnmatch). The value `all` fetches everything.
 - **Keep the registry fallback**: npm/JSR/pip sections are correct and wanted. They serve users without mesh access and the Signal K appstore-style consumers. Frame the registries as mirrors. Do not call them deprecated, and do not recommend them over the mesh.
