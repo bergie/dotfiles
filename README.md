@@ -19,8 +19,8 @@ $ docker pull bergie/shell
 
 ### Requirements
 
-* A terminal application (for example xterm or ghostty)
-* Docker
+- A terminal application (for example xterm or ghostty)
+- Docker
 
 ## Install on the host
 
@@ -54,7 +54,7 @@ Install stow for your operating system:
 ```term
 $ sudo apt-get install stow # Debian derivatives
 $ sudo pacman -S stow       # Arch
-$ brew install stow         # MacOS
+$ brew install stow         # macOS
 $ pkg install stow          # Termux
 ```
 

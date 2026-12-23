@@ -61,7 +61,7 @@ These are repeated from the sections below so they are never missed.
 9. **All external effects go through adapters.** Logic components never touch the DOM, storage, files, network or Reticulum directly.
 10. **Relative URLs only**, so the utility works under any base path.
 11. **Mobile first**: single column, 48x48 px minimum touch targets. Extra space on larger screens shows more data, not different features.
-12. **Time displays** are local ship/device time with no zone specifier, or UTC with a `Z` suffix. Dates are `YYYY-MM-DD`.
+12. **Time displays** are local ship or device time with no zone specifier, or UTC with a `Z` suffix. Dates are `YYYY-MM-DD`.
 13. **Secrets** (keys, claim codes, tokens) are never logged, never placed in URLs that persist, and never stored in `localStorage`.
 
 ## 6 Stack and repository
@@ -80,7 +80,7 @@ These are repeated from the sections below so they are never missed.
 
 ### 6.2 Browser baseline (A11)
 
-Target current evergreen browsers (Chrome/Edge, Firefox, Safari on macOS and iOS). Use a platform feature only if it is **Baseline** (newly or widely available). Anything that is not Baseline MUST be a progressive enhancement with a working fallback. Features such as `<dialog>`, container queries, `:has()`, CSS nesting and `color-mix()` qualify once they are Baseline. Check the status before relying on a newer feature.
+Target current evergreen browsers (Chrome and Edge, Firefox, Safari on macOS and iOS). Use a platform feature only if it is **Baseline** (newly or widely available). Anything that is not Baseline MUST be a progressive enhancement with a working fallback. Features such as `<dialog>`, container queries, `:has()`, CSS nesting and `color-mix()` qualify once they are Baseline. Check the status before relying on a newer feature.
 
 The phone is the primary device. Never rely on hover, on a wide viewport, or on a keyboard being present.
 
@@ -102,7 +102,7 @@ Allowed, because nothing they produce ships:
 - Every exported function has `@param` and `@returns`. Every component port payload has a matching `@typedef`.
 - `any` is allowed only at the boundary with a vendored library that has no types. Wrap the library calls in a typed function at the boundary. Prefer `unknown` plus validation.
 - JSON Schemas in `schemas/` are the source of truth for port payloads (D12). A port declares its schema as the id `<utility-id>/<schema-name>` (NoFlo 2.x `ns/name` form) and the schema body lives in `schemas/<schema-name>.json`. No cross-file `$ref` in v1, so a schema's closure is the single file. Keep each schema and its typedef side by side in review. A test MUST validate sample payloads against each schema.
-- Validation of inbound data: use the schema/guard facilities of the NoFlo runtime where available. Otherwise use a small hand-written validator for the subset that the utility uses (type, enum, min/max, required). Do not add a general-purpose validator dependency without a justification line in `vendor/vendor.json`.
+- Validation of inbound data: use the schema or guard facilities of the NoFlo runtime where available. Otherwise use a small hand-written validator for the subset that the utility uses (type, enum, min and max, required). Do not add a general-purpose validator dependency without a justification line in `vendor/vendor.json`.
 
 ### 6.5 Repository layout
 
@@ -210,7 +210,7 @@ MUST:
 - Components are `HTMLElement` subclasses registered with a `tac-` tag (A2).
 - **Light DOM by default** (A10), so shared stylesheets in `styles/` apply. Shadow DOM only for genuine encapsulation needs, and then it adopts the shared stylesheets.
 - **Attributes are configuration** (strings), **properties carry data**, **events go up**. Events are `CustomEvent`s named `tac-<thing>`, with `bubbles: true`, a typed `detail`.
-- `connectedCallback` builds the DOM once (clone a `<template>` or use `createElement`) and **caches element references**. Later updates change only `textContent` or specific attributes/properties on those references. Never re-render a subtree on data change.
+- `connectedCallback` builds the DOM once (clone a `<template>` or use `createElement`) and **caches element references**. Later updates change only `textContent` or specific attributes or properties on those references. Never re-render a subtree on data change.
 - `disconnectedCallback` removes listeners, timers and subscriptions. A component that is removed MUST leave nothing running.
 - No business logic, no `fetch`, no storage, no Reticulum, no timers for data. A component renders a view-model and emits commands.
 - Lists reuse child elements by key (a small helper in `src/lib/`), rather than rebuilding.
@@ -222,7 +222,7 @@ The UI communicates with the client graph through two functions in `src/lib/brid
 
 Both are typed per utility. The names are the client graph's exported ports.
 
-The UI section here carries several rules over from the Signal K UI specification: granular updates, hash routing, `minRate` throttling, backoff reconnects, time formats, day/night color tokens, the tactical sci-fi aesthetic, 48 px touch targets, and the terminal console pattern. Refer to `~/.pi/agent/context/signalk-visuals.md` for their full statement.
+The UI section here carries several rules over from the Signal K UI specification: granular updates, hash routing, `minRate` throttling, backoff reconnects, time formats, day and night color tokens, the tactical sci-fi aesthetic, 48 px touch targets, and the terminal console pattern. Refer to `~/.pi/agent/context/signalk-visuals.md` for their full statement.
 
 ### 7.3 NoFlo layer
 
@@ -248,7 +248,7 @@ Graphs:
 - Graph structure is the unit of adaptation (D8): to change *what the utility does*, change the graph. To change *a value*, change a setting.
 - Initial packets carry fixed values. User-editable values come from the `storage` adapter as packets. Secrets never appear in graph JSON.
 - Keep graphs small: a soft cap of about 15 nodes per graph. Beyond that, extract a subgraph with documented ports.
-- Lifecycle: NoFlo 2.x has no start or shutdown packets. A network starts when the host application starts it. Fixed values enter as initial information packets (IIPs), and control ports redeliver standing configuration at each network start. A long-running utility network stays running because its boundary sources (the adapters) hold their transmissions open. To stop it, the host ends those transmissions (end-of-transmission) and calls `network.stop()` (wired to SIGINT/SIGTERM in tier 2). Closedown is cascading: a network ends when every boundary input is at end-of-transmission and the network is quiescent. Components release resources in `tearDown` handlers, called at shutdown. A shutdown that hangs is a component bug (see the has-first activation rules in `component-basics.md`).
+- Lifecycle: NoFlo 2.x has no start or shutdown packets. A network starts when the host application starts it. Fixed values enter as initial information packets (IIPs), and control ports redeliver standing configuration at each network start. A long-running utility network stays running because its boundary sources (the adapters) hold their transmissions open. To stop it, the host ends those transmissions (end-of-transmission) and calls `network.stop()` (wired to SIGINT or SIGTERM in tier 2). Closedown is cascading: a network ends when every boundary input is at end-of-transmission and the network is quiescent. Components release resources in `tearDown` handlers, called at shutdown. A shutdown that hangs is a component bug (see the has-first activation rules in `component-basics.md`).
 
 ### 7.4 Client graph and host graph
 
@@ -341,7 +341,7 @@ The `host` node is a hand-written component in `src/components/host.js`, declare
 
 ### 7.12 States every view must handle
 
-Every view defines **loading, empty, error, offline and stale** states. Connection status is always visible. Nothing blocks behind a spinner for mesh-length latency. Show a pending state and let the person keep working.
+Every view defines **loading, empty, error, offline and stale** states. Connection status is always visible. Nothing blocks behind a spinner for mesh-length latency. Show a pending state and let the person continue.
 
 ## 8 Tier selection
 
@@ -481,13 +481,13 @@ Because only adapters differ between tiers, a utility can move up a tier later w
 
 ## 10 Identity, access and Reticulum
 
-Load this part when the utility uses Reticulum (tiers 1 and 2. Tier 3 backends reach Reticulum through the shared connection plugin instead, §9.3).
+Load this part when the utility uses Reticulum (tiers 1 and 2). Tier 3 backends reach Reticulum through the shared connection plugin instead (§9.3).
 
 Use Reticulum's own terms in code and UI: **identity, destination, aspect, announce, path, link, interface**. Do not invent friendlier synonyms.
 
 ### 10.1 Identity model
 
-- A Reticulum identity is an X25519 + Ed25519 keypair. Its destination/identity hash is 16 bytes. Display hashes as lowercase hex in monospace with a copy button, always in full.
+- A Reticulum identity is an X25519 + Ed25519 keypair. Its destination or identity hash is 16 bytes. Display hashes as lowercase hex in monospace with a copy button, always in full.
 - **One identity per app install** (DEFAULT). Destinations already differ per app through aspects, but sharing one identity across apps lets an observer link them. Sharing is opt-in.
 - **Announce with care.** Never announce on page load. Hosts announce at start and on a long, jittered interval. Clients announce only on explicit action. Keep intervals within safe limits and make them configurable. Airtime is a shared, scarce resource.
 
@@ -545,14 +545,14 @@ Owner claim (first run):
 5. The host verifies the code, issues the owner grant, closes the claim window, and re-sends its capability advertisement with the new mask (P4 in §13).
 6. The CLI prints the identity hash that claimed ownership. The person compares it with the hash the PWA shows. This comparison detects an identity that claimed ownership first.
 
-Additional devices: `invite` on the CLI issues a one-time code with a role (default `member`), delivered the same way as a claim URL. Each device claims its own grant. UI-initiated invites and request/approve flows are deferred (O7). The intended design is an access request with a short fingerprint derived from both identity hashes, compared on both screens.
+Additional devices: `invite` on the CLI issues a one-time code with a role (default `member`). The CLI delivers it the same way as a claim URL. Each device claims its own grant. Invites that start in the UI, and request and approve flows, are deferred (O7). The intended design is an access request with a short fingerprint from both identity hashes. Each screen shows the fingerprint for comparison.
 
 Code properties (MUST):
 
-- At least 80 bits of entropy, shown in Crockford base32 in groups of four.
-- Single use, short TTL (10 minutes by default), invalidated after five failed attempts.
+- At least 80 bits of entropy. Show it in Crockford base32, in groups of four.
+- Single use, with a short TTL (10 minutes by default). Five failed attempts invalidate it.
 - The host stores only a hash of the code and compares in constant time.
-- Never logged, never embedded in served HTML, never exposed through any HTTP route. The only delivery paths are the opened URL fragment and the terminal.
+- Never log it, never embed it in served HTML, never expose it through an HTTP route. The only delivery paths are the opened URL fragment and the terminal.
 
 Recovery: `--reset-owner` revokes owner grants and reopens the claim window. Shell access to the host is always sufficient to regain control. A lost browser profile must not prevent access.
 
@@ -591,7 +591,7 @@ Tier 1: there is no host to claim. A tier 1 client is a client of another host. 
 
 ### 10.9 Behavior on a slow, lossy mesh
 
-- **Assume minutes, not milliseconds.** No blocking spinners, no request/response assumptions. Show message states `queued, sent, delivered, failed` and persist the outbox across reloads.
+- **Assume minutes, not milliseconds.** No blocking spinners, no assumptions about request and response. Show message states `queued, sent, delivered, failed` and persist the outbox across reloads.
 - No polling. Updates are event-driven.
 - **Size awareness:** show the payload size before you send. Warn when a payload exceeds one packet. Use links or resources for bulk transfers, with byte-level progress (P5 in §13).
 - Timestamps from peers are claims. See §7.9.
@@ -672,7 +672,7 @@ FBP Protocol 2 utility profile gaps (findings to feed upstream):
 Dacar SPEC findings to feed upstream:
 
 - §10.2 says "maximum 50 visited nodes, §7.2", but §7.2 states a maximum recursion depth of 10 hops.
-- The spec has no enrollment procedure for grantees. §10.4/§10.5 here fill the gap. They can become a companion profile.
+- The spec has no enrollment procedure for grantees. §10.4 and §10.5 here fill the gap. They can become a companion profile.
 - Optional key-carrying Delta form: a Delta can carry the issuer's 64-byte public key (self-verifying against the issuer hash). This removes the announce-store dependency on non-RFed transports.
 
 Open questions:

@@ -18,7 +18,7 @@ This document gives the architecture, aesthetic, and data-handling rules for UI 
 
 - **Connection resilience:** Implement WebSocket connections with exponential backoff for reconnections. The UI must handle dropouts and show an offline state when the connection is lost.
 - **Subscription throttling:** All delta subscriptions MUST set a `minRate` (for example `1000` or `5000` milliseconds). The only exception is high-frequency data (for example active steering or autopilot). This prevents client overload, battery drain, and excessive DOM updates.
-- **Unit formatting and meta:** Do not hardcode units. Fetch the path's `meta` object from the Signal K full tree and format values to standard SI rules.
+- **Units and meta:** Do not hardcode units. Fetch the path's `meta` object from the Signal K full tree and format values to standard SI rules.
 - **ISO prefixes:** Scale values automatically for readability with ISO prefixes. Display `1200 W` as `1.2 kW`. Display `15000 Wh` as `15 kWh`.
 - **Time and dates:** Show every time either as local ship time with no zone specifier, or as UTC with an explicit `Z` suffix.
     - Correct: `14:30` (local), `04:30Z` (UTC).
@@ -70,9 +70,9 @@ The UI listens to the Signal K `vessels.self.environment.mode` delta. The host a
 
 The interface must scale between two modes of operation:
 
-- **Mobile/phone (on-watch mode):** Collapse layouts to a single column. Touch targets (buttons, inputs) must be at least `48x48px`. Vessel motion and wet hands demand large targets.
-- **Desktop/laptop (nav station mode):** Use multi-column CSS grids, dense information layouts, and side-by-side map/data views.
-- **Fluid layouts:** Use `clamp()`, CSS Grid (`auto-fit`/`auto-fill`), and Flexbox. Components must resize with fluid sizing and not rely only on rigid breakpoints.
+- **Phone (on-watch mode):** Collapse layouts to a single column. Touch targets (buttons, inputs) must be at least `48x48px`. Vessel motion and wet hands demand large targets.
+- **Desktop and laptop (nav station mode):** Use multi-column CSS grids, dense information layouts, and side-by-side map and data views.
+- **Fluid layouts:** Use `clamp()`, CSS Grid (`auto-fit` or `auto-fill`), and Flexbox. Components must resize with fluid sizing and not rely only on rigid breakpoints.
 
 ## 6. Visual aesthetic ("tactical sci-fi")
 
@@ -83,18 +83,18 @@ The interface must scale between two modes of operation:
 
 ## 7. Typography rules
 
-- **Fonts:** Base UI: `system-ui, -apple-system, sans-serif`. Telemetry/data: `ui-monospace, 'Fira Code', monospace`.
-- **Headers/labels:** Uppercase, small (for example `0.85rem`), bold, tracked out (`letter-spacing: 0.1em`). Color matches `--theme-color`.
+- **Fonts:** Base UI: `system-ui, -apple-system, sans-serif`. Telemetry and data: `ui-monospace, 'Fira Code', monospace`.
+- **Headers and labels:** Uppercase, small (for example `0.85rem`), bold, tracked out (`letter-spacing: 0.1em`). Color matches `--theme-color`.
 - **Data values (the payload):** Large (for example `2.5rem`), bold, `--text-main`, with `font-variant-numeric: tabular-nums;`.
 
 ## 8. Forms and controls
 
 Strip all default browser styling (`appearance: none;`). Forms must look and behave like hardware inputs.
 
-- **Text/number inputs:** Use transparent backgrounds with a solid 2px `--color-grey` bottom border. On `:focus`, transition the bottom border to the active `--theme-color`. Input text must be monospace.
-- **Number inputs (GOV.UK guidance):** Prefer `type="text"` with an `inputmode` attribute (`numeric` for integers, `decimal` for unsigned decimals) over `type="number"`. The attribute selects the right mobile keypad and avoids `type="number"` quirks: scroll-wheel value changes, locale-dependent parsing, and ambiguous `e`/`+` entry. Always validate and parse in JavaScript. Never trust the input type. **Caveat for signed values:** the compact `numeric`/`decimal` keypads on iOS have no minus key. For fields that accept negative values (for example latitude/longitude with S/W hemispheres), use one of these options. Option 1: `type="number"` without an `inputmode` override. iOS then shows its numbers-and-punctuation keyboard and Android its numeric pad, both include `-`. Option 2: a hemisphere toggle (`N/S`, `E/W`) beside an unsigned field.
+- **Text and number inputs:** Use transparent backgrounds with a solid 2px `--color-grey` bottom border. On `:focus`, transition the bottom border to the active `--theme-color`. Input text must be monospace.
+- **Number inputs (GOV.UK guidance):** Prefer `type="text"` with an `inputmode` attribute (`numeric` for integers, `decimal` for unsigned decimals) over `type="number"`. The attribute selects the right mobile keypad and avoids `type="number"` quirks: scroll-wheel value changes, parsing that depends on locale, and ambiguous `e`/`+` entry. Always validate and parse in JavaScript. Never trust the input type. **Caveat for signed values:** the compact `numeric`/`decimal` keypads on iOS have no minus key. For fields that accept negative values (for example latitude and longitude with S or W hemispheres), use one of these options. Option 1: `type="number"` without an `inputmode` override. iOS then shows its numbers-and-punctuation keyboard. Android shows its numeric pad. Both include `-`. Option 2: a hemisphere toggle (`N/S`, `E/W`) beside an unsigned field.
 - **Buttons:** Transparent background, 1px solid `--theme-color` border, uppercase monospace text. On `:hover` or `:active`, invert the colors (the background becomes `--theme-color`, the text becomes `--bg-base`).
-- **Toggles/switches:** Use sharp, rectangular sliding switches or bracketed toggle buttons `[ ON ] / [ OFF ]`.
+- **Toggles and switches:** Use sharp, rectangular sliding switches or bracketed toggle buttons `[ ON ] / [ OFF ]`.
 
 ## 9. Map viewers and canvas containers
 
@@ -110,5 +110,5 @@ For event history, connection status, or diagnostics, use auto-scrolling pseudo-
 
 - **Layout:** Use a 3-column CSS grid (`Timestamp | Message | Status`).
 - **Typography:** Use the monospace data font for the whole console (`ui-monospace, 'Fira Code', monospace`).
-- **Styling:** Timestamps are `--text-muted`. Messages are `--text-main`. Status brackets (for example `[ OK ]`, `[ FAIL ]`, `[ WARN ]`) must be right-aligned and colored with the semantic theme variables.
+- **Styling:** Timestamps are `--text-muted`. Messages are `--text-main`. Status brackets (for example `[ OK ]`, `[ FAIL ]`, `[ WARN ]`) must sit at the right edge and take their color from the semantic theme variables.
 - **DOM performance:** The console must work as a circular buffer. JavaScript MUST enforce a maximum line count (for example 50 lines). Remove the oldest `ChildNode` when you append a new one. This prevents memory leaks and DOM bloat.

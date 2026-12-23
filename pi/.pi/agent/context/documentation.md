@@ -60,7 +60,7 @@ This guide states the writing rules of ASD-STE100 (Simplified Technical English)
 
 The official ASD-STE100 dictionary (Part 2) is the authority for approved words. This project extends it through recorded technical names and additions. Record a new item here before you use it, and define per-document terms in the first section of that document.
 
-Registered technical names (software-domain nouns): activation, adapter, announce, backpressure, Baseline (newly or widely available), branding, capability advertisement, claim URL, client graph, exported port, fan-out, has-first, host graph, host-link, information packet, light DOM, one-time code, pairing, processing pipeline, routing, subgraph, teardown, throttling, tier, upstream, downstream, view-model, vendoring, wire-safe, leaf node, runner library, early-return, round-trip.
+Registered technical names (software-domain nouns): activation, adapter, announce, backpressure, Baseline (newly or widely available), branding, capability advertisement, claim URL, client graph, exported port, fan-out, has-first, host graph, host-link, information packet, light DOM, one-time code, pairing, processing pipeline, routing, subgraph, teardown, throttling, tier, upstream, downstream, view-model, vendoring, wire-safe, leaf node, runner library, early-return, round-trip. RRCP integration names: envelope, grant, revoke, spool, custody, xferlog, ndb snapshot, share, sync slug, sneakernet tray, transport node, version vector, sealed paper payload, grade, salt.
 
 Registered word additions: automatically, explicitly, immediately, directly, vendor (verb), pin (verb), scope (verb), fork, merge, relay.
 

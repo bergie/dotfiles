@@ -23,7 +23,7 @@ In addition to name, components can have an `icon` and a textual `description`. 
 Components define their interface with `inPorts` and `outPorts`. Every port must declare a specific data type (for example `string`, `boolean`, `object`, `int`, or `all`) to enforce boundaries. The `required` flag tells which ports must at least be connected for the component to work.
 
 - Firing inports trigger the component to execute when they receive data.
-- Control ports (`control: true`) are used for passing configuration values and are non-firing. Components usually receive configuration values once at startup as IIPs, not as part of the data stream. A read from a control port does not "consume" the packet. The port buffers the latest stream and keeps the brackets. A newer incoming stream discards the older buffered one. `getStream()` reads a grouped configuration stream. A control port marked `required` does not make the component wait for that port at runtime. Send IIPs and data in the correct order, or handle absence. Give a control port a `default` where a useful default exists. The delivery order of IIPs and data within one activation is not guaranteed. Guard reads with `hasData` and keep a local fallback.
+- Control ports (`control: true`) are used for passing configuration values and are non-firing. Components usually receive configuration values once at startup as IIPs, not as part of the data stream. A read from a control port does not "consume" the packet. The port buffers the latest stream and keeps the brackets. A newer incoming stream discards the older buffered one. `getStream()` reads a grouped configuration stream. A control port with the `required` flag does not make the component wait for that port at runtime. Send IIPs and data in the correct order, or handle absence. Give a control port a `default` where a useful default exists. The delivery order of IIPs and data within one activation is not guaranteed. Guard reads with `hasData` and keep a local fallback.
 - Addressable ports (ArrayPorts, `addressable: true`) accept multiple distinct connections. When processing data, the component reads from or sends to specific connection indexes. Typical use case: a routing component that decides the sub-flow for each packet.
 
 ## Information packets (IPs) and streams
@@ -41,14 +41,14 @@ When a component is instantiated, it is inert and does nothing. Components fire 
 
 The process contract is: check preconditions with `has`/`hasData`. Then activate. Get the values with `get`/`getData`. Do not read from a port while the activation still waits for more data. That read is an activation error: the activation never runs again (load never drains, `shutdown()` hangs). Check everything with `has` first. Get the values and process to completion only after the firing pattern is confirmed. Note that on control ports `has()` reports whether a data IP is present in the buffered stream. Buffered brackets alone do not satisfy it.
 
-The has-first rule covers every port that the activation will consume, not only the firing ports. A collector that waits for complete streams on several ports must has-check every one of them. Include per-connection `hasStream(["data", idx])` completeness before the collector consumes the message. An activation that consumes one port and early-returns without `done()` stays open. A synchronous handler that activated and returned does not auto-deactivate. The late-arriving data cannot re-fire while `load` is above zero. The network hangs at shutdown, and the waiting activation loses the message.
+The has-first rule covers every port that the activation will consume, not only the firing ports. A collector that waits for complete streams on several ports must has-check every one of them. Include per-connection `hasStream(["data", idx])` completeness before the collector consumes the message. An activation that consumes one port and early-returns without `done()` stays open. A synchronous handler that activated and returned does not auto-deactivate. Data that arrives late cannot re-fire while `load` is above zero. The network hangs at shutdown, and the waiting activation loses the message.
 
-The `process` function receives an `input` and an `output` object representing the execution context:
+The `process` function receives an `input` and an `output` object. They represent the execution context:
 
 - The `input` object is used to check for and retrieve incoming packets.
 - The `output` object provides an isolated context to send packets downstream with automatic bracket forwarding.
 
-When a component is activated, it may `send` data packets to its outports. After the component completes the operations that the packets triggered, it deactivates with a call to `done()` on the output context. For the common case of sending one packet and finishing, use the `sendDone` shortcut.
+When a component is activated, it may `send` data packets to its outports. After the component completes the operations that the packets triggered, it deactivates with a call to `done()` on the output context. To send one packet and finish, use the `sendDone` shortcut.
 
 A typical way to start a NoFlo network is to send Initial Information Packets (IIPs) to various components. The IIPs start the data flow. IIPs are also often used for configuration. The network is considered finished and will terminate when all components have deactivated and there are no in-flight packets.
 
@@ -95,17 +95,17 @@ The canonical library export is the named `getComponent` function returning a co
 
 ### Async and await rules
 
-A Promise returned from the `process` function is interpreted by NoFlo as an implicit `output.sendDone(resolvedValue)` (a rejection becomes `done(err)`). Therefore:
+NoFlo interprets a Promise that the `process` function returns as an implicit `output.sendDone(resolvedValue)` (a rejection becomes `done(err)`). Therefore:
 
 - Never declare the top-level `process()`, `relay()`, or `processMessage()` functions as `async`.
-- Pick one style per component. Do not mix the styles, because mixed styles corrupt the activation lifecycle:
+- Pick one style per component. Do not mix the styles, because a mix of styles corrupts the activation lifecycle:
   - Promise-pure: do the async work. Return the Promise with the output map as the resolved value. Never call `send`/`done` inside. The `output` parameter can then be omitted from the callback signature.
   - Explicit: call `output.send`/`output.sendDone`/`output.done` yourself and return nothing.
-- If you need an inner async helper, call it without awaiting the result. Attach `.catch((err) => output.done(err))` and do not return its Promise to the top-level API.
+- If you need an inner async helper, call it and do not await its result. Attach `.catch((err) => output.done(err))` and do not return its Promise to the top-level API.
 
 ### Backpressure
 
-2.x edges apply consumer-paced backpressure with high-water marks. `output.send`/`sendDone` return Promises that resolve when the receiving edges admitted the packet(s). Sending a single packet per activation without awaiting admission is safe. Fan-out loops (one input split into many outputs) must await admission inside an inner async function:
+Edges in 2.x apply backpressure from the consumer side, with high-water marks. `output.send` and `output.sendDone` return Promises that resolve when the receiving edges admitted the packet(s). Sending a single packet per activation without awaiting admission is safe. Fan-out loops (one input that splits into many outputs) must await admission inside an inner async function:
 
 ```javascript
 c.process((input, output) => {
@@ -121,11 +121,11 @@ c.process((input, output) => {
 });
 ```
 
-Do not return the inner Promise from `process`. To pace output inside long-running generator bodies, await `output.send` (without `done`).
+Do not return the inner Promise from `process`. To pace output inside generator bodies that run long, await `output.send` (without `done`).
 
 ### Addressable ports
 
-Regular NoFlo ports can have multiple edges connected to them. For inports, the port treats packets from any of these edges the same way. Outports also send the packet through all of the connected edges.
+Regular NoFlo ports can connect to multiple edges. For inports, the port treats packets from any of these edges the same way. Outports also send the packet through all of the connected edges.
 
 ArrayPorts are read from and written to only a specific edge at a time. An index identifies the edge that connects to the port. For example, the IIP `'foo' -> IN[3] Bar` goes to index `3` of the `in` port of node `Bar`.
 
@@ -149,7 +149,7 @@ output.sendDone({
 
 ### Scoped packets
 
-NoFlo supports data-flow isolation with packet scopes. A component that receives packets with a scope does not see packets from another scope in the same processing run. Each scope acts as a parallel virtual instance of the network. A typical use case is isolating the data flow related to each received HTTP request:
+NoFlo supports data-flow isolation with packet scopes. A component that receives packets with a scope does not see packets from another scope in the same run. Each scope acts as a parallel virtual instance of the network. A typical use case: isolate the data flow for each HTTP request that arrives:
 
 ```javascript
 import { IP } from "@noflo/noflo";
@@ -162,7 +162,7 @@ server.on("request", (req, res) => {
 });
 ```
 
-Any packets sent during a scoped execution of the processing function inherit the scope. Downstream components usually do nothing about the scope. The scope propagates automatically with a scoped packet.
+Packets that the component sends during a scoped execution inherit the scope. Downstream components usually do nothing about the scope. The scope propagates automatically with a scoped packet.
 
 Components that mix unscoped data with scoped data can set `scoped: false` on the inports that must ignore scopes. Setting `scoped: false` on an outport strips scope from sent packets.
 
@@ -170,27 +170,27 @@ Components that mix unscoped data with scoped data can set `scoped: false` on th
 
 Most components act on a single input, produce an output, and deactivate. Some components need to output multiple packets over time: polling services, stream readers, network servers, event listeners. These are generator components. Generator rules:
 
-- Store held resources (sockets, intervals, contexts) on the instance or in the `getComponent` closure. Map resources by scope when the generator is per-scope (one server per scoped flow).
+- Store the resources that the generator holds (sockets, intervals, contexts) on the instance or in the `getComponent` closure. Map resources by scope when the generator is per-scope (one server per scoped flow).
 - Keep the activation context open (do not call `done`) for as long as the resource lives. Deactivate it when the resource is released.
-- Register a `tearDown` (it may be async) that releases every held resource. It runs at network shutdown. A network that cannot shut down is a component bug. For `node:http` servers, close keep-alive connections (`closeAllConnections()`) or the close callback never fires.
+- Register a `tearDown` (it may be async) that releases every resource that the generator holds. It runs at network shutdown. A network that cannot shut down is a component bug. For `node:http` servers, close keep-alive connections (`closeAllConnections()`) or the close callback never fires.
 - Emit from event handlers with `component.outPorts.<port>.sendIP(new IP("data", data, { scope }))` rather than through a stale `output` handle from a past activation.
 - Pace ongoing output with `await output.send(...)` to respect edge backpressure.
 
 ## Boundaries and state
 
-**Triggering**: Components may not act on their own. They only trigger on packets received in their firing inports, and may only do operations once they have activated.
+**Activation**: Components may not act on their own. They only trigger on packets received in their firing inports, and may only do operations once they have activated.
 
-**Statelessness**: Design components to be as stateless as possible. Do not store intermediate processing state in component instance variables, because instance state causes race conditions in asynchronous graphs. Rely only on the incoming packets and bracket boundaries to provide the processing context. The only exception is generator resources (see Generator Components).
+**Statelessness**: Design components to be as stateless as possible. Do not store intermediate state in component instance variables, because instance state causes race conditions in asynchronous graphs. Rely only on the packets that arrive and on bracket boundaries to provide the context. The only exception is generator resources (see Generator Components).
 
-**Empty is valid**: never falsy-guard inputs (`if (!data) return;`). That check leaves the activation unresolved and treats the empty string as missing data. The empty string is valid data. Send what you received.
+**Empty is valid**: never falsy-guard inputs (`if (!data) return;`). That check leaves the activation open and treats the empty string as missing data. The empty string is valid data. Send what you received.
 
 **Side effects**: Components can also have side effects: network requests, file writes, and similar operations. Mark these side effects in the component description.
 
-**Errors**: Declare an `error` outport (`datatype: "object"`) on every component that can fail. Without one, the network throws a processing error instead of routing it. Routing conventions: use `output.error(err)` and then `output.done()` when nothing was sent yet. Use `output.done(err)` after a partial send. `output.sendDone(err)` also routes an Error (or Error array) to the error port. Wrap fallible operations (`JSON.parse`, `new RegExp`) and route the caught error. Do not let exceptions escape the process function except through the error port convention. NoFlo Assembly components work with a message object where errors are added to an array instead.
+**Errors**: Declare an `error` outport (`datatype: "object"`) on every component that can fail. Without one, the network throws an error instead of routing it. Routing conventions: use `output.error(err)` and then `output.done()` when nothing was sent yet. Use `output.done(err)` after a partial send. `output.sendDone(err)` also routes an Error (or Error array) to the error port. Wrap operations that can fail (`JSON.parse`, `new RegExp`) and route the error. Do not let exceptions escape the process function except through the error port convention. NoFlo Assembly components work with a message object where errors are added to an array instead.
 
 ## NoFlo Assembly (@noflo/assembly)
 
-Use NoFlo Assembly for typical data processing pipelines. It keeps error handling and graph structure simple. Assembly components usually have only an `in` and an `out` port, apart from potential configuration control ports.
+Use NoFlo Assembly for typical processing pipelines. It keeps error handling and graph structure simple. Assembly components usually have only an `in` and an `out` port, apart from configuration control ports.
 
 Assembly lives in the `@noflo/assembly` package (in-tree at `packages/assembly` in the noflo monorepo). It declares `@noflo/noflo` as a peer dependency, ESM only. NoFlo Assembly components must import from `@noflo/assembly` instead of `@noflo/noflo`:
 
@@ -306,11 +306,11 @@ export function getComponent() {
 }
 ```
 
-The Component constructor automatically wires `processMessage()` to the component's process function. (The 1.x name for this hook was `handle`, renamed because it collided with the 2.x `Component.handle` property where the engine stores the processing function.)
+The Component constructor automatically wires `processMessage()` to the process function of the component. (The 1.x name for this hook was `handle`. The name changed because `handle` collided with the 2.x `Component.handle` property, where the engine stores the process function.)
 
 ### Validation rules
 
-The `validates` property in the constructor defines validation rules for message fields. Rules can be specified as:
+The `validates` property in the constructor defines validation rules for message fields. You can specify the rules in two forms:
 
 Array syntax (checks presence with the `'ok'` validator):
 
@@ -372,7 +372,7 @@ if (!this.validate(msg, { id: 'num', 'site.url': 'ok' })) {
 
 ### Error handling
 
-NoFlo Assembly uses a centralized error handling pattern where errors accumulate in the message object:
+NoFlo Assembly uses one error handling pattern. Errors accumulate in the message object:
 
 ```javascript
 import { fail, failed } from "@noflo/assembly";
@@ -470,12 +470,12 @@ NoFlo 2.x is ES Modules only: packages use `"type": "module"`, `import`/`export`
 
 - Use JSDoc annotations for TypeScript type definitions (`npm run types` runs `tsc --checkJs` in the monorepo packages).
 - Format with Biome. Monorepo packages declare no separate linter.
-- Test components with fbp-spec suites in `spec/`, run by `@noflo/fbp-spec-runner`, plus `node:test` for the cases the runner cannot express. Test pitfalls:
+- Test components with fbp-spec suites in `spec/`, which `@noflo/fbp-spec-runner` runs, plus `node:test` for the cases the runner cannot express. Test pitfalls:
   - fbp-spec `inputs` post in map order. Data on a firing port triggers the component with no delay. List control ports before the firing port, or the component fires with configuration missing.
   - The runner asserts data IPs only. Fan-out expectations evaluate against the last packet that the port received. Intermediate fan-out packets, error-port values, scopes, and bracket structure belong in `node:test`.
-  - An error sent to an error port that is not in `expect` vanishes. The case then times out instead of failing fast. Always assert the error port on failure paths (`path: $.message` + `contains`).
-  - When you drive sockets directly in `node:test`, attach all waiters/collectors before you send any IPs. An activation's packets arrive as one synchronous burst and can complete inside the post that triggers them. Clean up generators in a `finally` with `await c.shutdown()`. A leaked server keeps the process alive.
-- Resolve dependencies in this order: web platform standards first (`fetch`, `URL`, `crypto.randomUUID`, `structuredClone`, WebCrypto digests). Then `node:` built-ins for the parts the standards do not cover. Third-party packages last. Prefer native methods over lodash/underscore, `fetch` over request libraries, and the Promise-based APIs (`node:fs/promises`) over callback style.
+  - An error that goes to an error port that is not in `expect` vanishes. The case then times out instead of failing fast. Always assert the error port on failure paths (`path: $.message` + `contains`).
+  - When you drive sockets directly in `node:test`, attach all waiters and collectors before you send any IPs. An activation's packets arrive as one synchronous burst and can complete inside the post that triggers them. Clean up generators in a `finally` with `await c.shutdown()`. If a server leaks, it keeps the process alive.
+- Resolve dependencies in this order: web platform standards first (`fetch`, `URL`, `crypto.randomUUID`, `structuredClone`, WebCrypto digests). Then `node:` built-ins for the parts the standards do not cover. Third-party packages last. Prefer native methods over lodash or underscore, `fetch` over request libraries, and the Promise APIs (`node:fs/promises`) over callback style.
 - Component modules must be side-effect free at import time.
 
-The full normative authoring rules and the complete pitfall quick reference live in the noflo monorepo at `documents/component-library-migration.md`. Loading architecture is documented in `documents/component-loading.md`.
+The full normative authoring rules and the complete pitfall quick reference live in the noflo monorepo at `documents/component-library-migration.md`. `documents/component-loading.md` documents how the runtime loads components.
